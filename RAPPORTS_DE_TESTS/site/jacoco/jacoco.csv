@@ -1,0 +1,17 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+gamesUP,com.gamesUP.gamesUP.enums,Role,0,15,0,0,0,3,0,1,0,1
+gamesUP,com.gamesUP.gamesUP.entities,Purchase,0,29,0,2,0,5,0,2,0,1
+gamesUP,com.gamesUP.gamesUP.controller,GameController,0,107,0,0,0,23,0,9,0,9
+gamesUP,com.gamesUP.gamesUP.controller,UserController,0,78,0,0,0,17,0,7,0,7
+gamesUP,com.gamesUP.gamesUP.controller,PurchaseController,0,31,0,0,0,6,0,3,0,3
+gamesUP,com.gamesUP.gamesUP.controller,AuthController,0,39,0,0,0,9,0,3,0,3
+gamesUP,com.gamesUP.gamesUP,GamesUpApplication,5,3,0,0,2,1,1,1,1,1
+gamesUP,com.gamesUP.gamesUP.config,SecurityConfig,2,176,2,2,1,27,2,15,0,15
+gamesUP,com.gamesUP.gamesUP.errors,StockTooLowException,0,8,0,0,0,2,0,1,0,1
+gamesUP,com.gamesUP.gamesUP.errors,EntityNotFoundException,0,7,0,0,0,2,0,1,0,1
+gamesUP,com.gamesUP.gamesUP.services,RecommendationService,31,141,2,6,7,32,4,4,2,2
+gamesUP,com.gamesUP.gamesUP.services,AppUserDetailService,6,35,1,1,1,8,1,2,0,2
+gamesUP,com.gamesUP.gamesUP.services,UserService,46,85,1,1,2,14,7,7,6,7
+gamesUP,com.gamesUP.gamesUP.services,GameService,65,250,2,2,3,50,10,10,8,10
+gamesUP,com.gamesUP.gamesUP.services,PurchaseService,13,119,0,4,0,23,2,5,2,3
+gamesUP,com.gamesUP.gamesUP.services,AuthService,0,109,0,2,0,26,0,5,0,4

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.gamesUP.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.gamesUP.gamesUP.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.gamesUP.gamesUP.dto.GamePopulatedDTO;
+import com.gamesUP.gamesUP.dto.RecommendationItemDTO;
+import com.gamesUP.gamesUP.dto.UserResponseDTO;
+import com.gamesUP.gamesUP.services.IRecommendationService;
+import com.gamesUP.gamesUP.services.IUserService;
+
+import jakarta.annotation.security.RolesAllowed;
+
+@RestController
+<span class="fc" id="L24">public class UserController {</span>
+
+    @Autowired
+    private IUserService userService;
+
+    @Autowired
+    private IRecommendationService recommendationService;
+
+    @GetMapping(&quot;/users&quot;)
+    @RolesAllowed({ &quot;ADMIN&quot; })
+    public ResponseEntity&lt;List&lt;UserResponseDTO&gt;&gt; getAllUsers() {
+<span class="fc" id="L35">        return ResponseEntity.ok(this.userService.getAllUsers());</span>
+    }
+
+    @GetMapping(&quot;/me&quot;)
+    @RolesAllowed({ &quot;CLIENT&quot;, &quot;ADMIN&quot; })
+    public ResponseEntity&lt;UserResponseDTO&gt; getMe(@AuthenticationPrincipal Jwt jwt) {
+<span class="fc" id="L41">        Long userId = jwt.getClaim(&quot;userId&quot;);</span>
+<span class="fc" id="L42">        var user = this.userService.getUserById(userId);</span>
+<span class="fc" id="L43">        return ResponseEntity.ok(UserResponseDTO.fromEntity(user));</span>
+    }
+
+    @GetMapping(&quot;/me/wishlist&quot;)
+    @RolesAllowed({ &quot;CLIENT&quot; })
+    public ResponseEntity&lt;List&lt;GamePopulatedDTO&gt;&gt; getMyWishlist(@AuthenticationPrincipal Jwt jwt) {
+<span class="fc" id="L49">        Long userId = jwt.getClaim(&quot;userId&quot;);</span>
+<span class="fc" id="L50">        var wishlist = this.userService.getWishlist(userId);</span>
+<span class="fc" id="L51">        return ResponseEntity.ok(wishlist.stream().map(GamePopulatedDTO::fromEntity).toList());</span>
+    }
+
+    @PostMapping(&quot;/me/wishlist/{gameId}&quot;)
+    @RolesAllowed({ &quot;CLIENT&quot; })
+    public ResponseEntity&lt;Void&gt; addGameToMyWishlist(@AuthenticationPrincipal Jwt jwt, @PathVariable Long gameId) {
+<span class="fc" id="L57">        Long userId = jwt.getClaim(&quot;userId&quot;);</span>
+<span class="fc" id="L58">        this.userService.addGameToWishlist(userId, gameId);</span>
+<span class="fc" id="L59">        return ResponseEntity.ok().build();</span>
+    }
+
+    @DeleteMapping(&quot;/me/wishlist/{gameId}&quot;)
+    @RolesAllowed({ &quot;CLIENT&quot; })
+    public ResponseEntity&lt;Void&gt; removeGameFromMyWishlist(@AuthenticationPrincipal Jwt jwt, @PathVariable Long gameId) {
+<span class="fc" id="L65">        Long userId = jwt.getClaim(&quot;userId&quot;);</span>
+<span class="fc" id="L66">        this.userService.removeGameFromWishlist(userId, gameId);</span>
+<span class="fc" id="L67">        return ResponseEntity.ok().build();</span>
+    }
+
+    @GetMapping(&quot;/me/recommendations&quot;)
+    @RolesAllowed({ &quot;CLIENT&quot; })
+    public ResponseEntity&lt;List&lt;RecommendationItemDTO&gt;&gt; getMyRecommendations(@AuthenticationPrincipal Jwt jwt) throws Exception {
+<span class="fc" id="L73">        Long userId = jwt.getClaim(&quot;userId&quot;);</span>
+<span class="fc" id="L74">        var recommendations = this.recommendationService.getRecommendations(userId);</span>
+<span class="fc" id="L75">        return ResponseEntity.ok(recommendations);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

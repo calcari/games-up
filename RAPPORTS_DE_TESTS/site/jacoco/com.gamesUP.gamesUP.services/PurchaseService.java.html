@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.gamesUP.services</a> &gt; <span class="el_source">PurchaseService.java</span></div><h1>PurchaseService.java</h1><pre class="source lang-java linenums">package com.gamesUP.gamesUP.services;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.gamesUP.gamesUP.dto.PurchaseCreateBodyDTO;
+import com.gamesUP.gamesUP.entities.Purchase;
+import com.gamesUP.gamesUP.entities.PurchaseLine;
+import com.gamesUP.gamesUP.errors.EntityNotFoundException;
+import com.gamesUP.gamesUP.errors.StockTooLowException;
+import com.gamesUP.gamesUP.repositories.GameRepository;
+import com.gamesUP.gamesUP.repositories.PurchaseLineRepository;
+import com.gamesUP.gamesUP.repositories.PurchaseRepository;
+import com.gamesUP.gamesUP.repositories.UserRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+@Service
+<span class="fc" id="L22">public class PurchaseService implements IPurchaseService {</span>
+
+    @Autowired
+    private PurchaseRepository purchaseRepository;
+    @Autowired
+    private PurchaseLineRepository purchaseLineRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private GameRepository gameRepository;
+
+    public List&lt;Purchase&gt; getAllPurchases() {
+<span class="fc" id="L34">        return this.purchaseRepository.findAllPopulated();</span>
+    }
+
+    @Transactional
+    public Purchase createPurchase(Long userId, PurchaseCreateBodyDTO body) {
+
+<span class="pc" id="L40">        var user = this.userRepository.findById(userId).orElseThrow(() -&gt; new EntityNotFoundException(&quot;User&quot;, userId));</span>
+
+<span class="fc" id="L42">        var purchase = new Purchase();</span>
+<span class="fc" id="L43">        purchase.setUser(user);</span>
+<span class="fc" id="L44">        purchase.setDate(LocalDateTime.now());</span>
+<span class="fc" id="L45">        purchase = this.purchaseRepository.save(purchase);</span>
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (var linePayload : body.getLines()) {</span>
+
+<span class="pc" id="L49">            var game = this.gameRepository.findById(linePayload.getGameId()).orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, linePayload.getGameId()));</span>
+
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (game.getStock() &lt; linePayload.getQuantity()) {</span>
+<span class="fc" id="L52">                throw new StockTooLowException(game.getId(), linePayload.getQuantity(), game.getStock());</span>
+            }
+
+<span class="fc" id="L55">            var line = new PurchaseLine();</span>
+<span class="fc" id="L56">            line.setPurchase(purchase);</span>
+<span class="fc" id="L57">            line.setPrice(game.getPrice()); // Application du prix au moment de l'achat. (Il pourrait changer ensuite)</span>
+<span class="fc" id="L58">            line.setQuantity(linePayload.getQuantity());</span>
+<span class="fc" id="L59">            line.setGame(game);</span>
+<span class="fc" id="L60">            this.purchaseLineRepository.save(line);</span>
+
+<span class="fc" id="L62">            purchase.getLines().add(line);</span>
+
+            // Diminution du stock
+<span class="fc" id="L65">            game.setStock(game.getStock() - linePayload.getQuantity());</span>
+<span class="fc" id="L66">            this.gameRepository.save(game);</span>
+
+<span class="fc" id="L68">        }</span>
+
+<span class="fc" id="L70">        var populatedPurchase = this.purchaseRepository.findOnePopulatedById(purchase.getId()).orElseThrow();</span>
+<span class="fc" id="L71">        return populatedPurchase;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

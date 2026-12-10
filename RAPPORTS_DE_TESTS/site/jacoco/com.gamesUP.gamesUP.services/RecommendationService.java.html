@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecommendationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.gamesUP.services</a> &gt; <span class="el_source">RecommendationService.java</span></div><h1>RecommendationService.java</h1><pre class="source lang-java linenums">package com.gamesUP.gamesUP.services;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.gamesUP.gamesUP.dto.RecommendationItemDTO;
+import com.gamesUP.gamesUP.entities.Avis;
+import com.gamesUP.gamesUP.errors.EntityNotFoundException;
+import com.gamesUP.gamesUP.repositories.AvisRepository;
+import com.gamesUP.gamesUP.repositories.GameRepository;
+
+@Service
+<span class="fc" id="L24">public class RecommendationService implements IRecommendationService {</span>
+
+    @Value(&quot;${python.api.url:http://127.0.0.1:8000/recommendations/}&quot;)
+    private String pythonApiUrl; // Pour pouvoir avoir une URL http://python-api:8000/recommendations/ avec Docker
+
+    @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private AvisRepository avisRepository;
+
+    public List&lt;RecommendationItemDTO&gt; getRecommendations(Long userId) throws Exception {
+
+<span class="fc" id="L37">        var json = new ObjectMapper();</span>
+
+<span class="fc" id="L39">        var avisList = this.avisRepository.findPurchasedAvisByUserId(userId);</span>
+<span class="fc" id="L40">        var purchasesArray = json.createArrayNode();</span>
+
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (Avis avis : avisList) {</span>
+<span class="fc" id="L43">            var game = this.gameRepository.findByIdPopulated(avis.getGame().getId())</span>
+<span class="pc" id="L44">                    .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, avis.getGame().getId()));</span>
+
+<span class="fc" id="L46">            var line = json.createObjectNode()</span>
+<span class="fc" id="L47">                    .put(&quot;game_id&quot;, game.getId())</span>
+<span class="fc" id="L48">                    .put(&quot;game_name&quot;, game.getName())</span>
+<span class="fc" id="L49">                    .put(&quot;author_id&quot;, game.getAuthor().getId())</span>
+<span class="fc" id="L50">                    .put(&quot;publisher_id&quot;, game.getPublisher().getId())</span>
+<span class="fc" id="L51">                    .put(&quot;price&quot;, game.getPrice())</span>
+<span class="fc" id="L52">                    .put(&quot;user_note&quot;, avis.getNote())</span>
+<span class="fc" id="L53">                    .put(&quot;genre_id&quot;, game.getGenre().getId())</span>
+<span class="fc" id="L54">                    .put(&quot;category_id&quot;, game.getCategory().getId())</span>
+<span class="fc" id="L55">                    .put(&quot;mean_note&quot;, game.getMeanNote());</span>
+<span class="fc" id="L56">            purchasesArray.add(line);</span>
+<span class="fc" id="L57">        }</span>
+
+<span class="fc" id="L59">        ObjectNode body = json.createObjectNode()</span>
+<span class="fc" id="L60">                .put(&quot;user_id&quot;, userId)</span>
+<span class="fc" id="L61">                .set(&quot;purchases&quot;, purchasesArray);</span>
+
+<span class="fc" id="L63">        JsonNode recommendations = this.callPythonApi(body);</span>
+
+<span class="pc bpc" id="L65" title="2 of 4 branches missed.">        if (recommendations == null || !recommendations.isArray()) {</span>
+<span class="nc" id="L66">            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Python API failed&quot;);</span>
+        }
+
+<span class="fc" id="L69">        var result = new ArrayList&lt;RecommendationItemDTO&gt;();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (JsonNode recommendation : recommendations) {</span>
+
+<span class="fc" id="L72">            var dto = new RecommendationItemDTO();</span>
+<span class="fc" id="L73">            dto.setGameId(recommendation.get(&quot;game_id&quot;).asLong());</span>
+<span class="fc" id="L74">            dto.setGameName(recommendation.get(&quot;game_name&quot;).asText());</span>
+
+<span class="fc" id="L76">            result.add(dto);</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">        return result;</span>
+    }
+
+    public JsonNode callPythonApi(ObjectNode body) {
+<span class="nc" id="L82">        return RestClient.create().post()</span>
+<span class="nc" id="L83">                .uri(this.pythonApiUrl)</span>
+<span class="nc" id="L84">                .contentType(MediaType.APPLICATION_JSON)</span>
+<span class="nc" id="L85">                .body(body)</span>
+<span class="nc" id="L86">                .retrieve()</span>
+<span class="nc" id="L87">                .body(JsonNode.class);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

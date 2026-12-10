@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.gamesUP.services</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.gamesUP.gamesUP.services;
+
+import java.time.Instant;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.gamesUP.gamesUP.dto.LoginBodyDTO;
+import com.gamesUP.gamesUP.dto.RegisterBodyDTO;
+import com.gamesUP.gamesUP.entities.User;
+import com.gamesUP.gamesUP.enums.Role;
+import com.gamesUP.gamesUP.repositories.UserRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+@Service
+<span class="fc" id="L26">public class AuthService implements IAuthService {</span>
+
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private AuthenticationManager authenticationManager;
+    @Autowired
+    private JwtEncoder jwtEncoder;
+
+    public String register(RegisterBodyDTO req) {
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (userRepository.existsByEmail(req.getEmail())) {</span>
+<span class="fc" id="L39">            throw new ResponseStatusException(HttpStatus.CONFLICT);</span>
+        }
+<span class="fc" id="L41">        User user = new User();</span>
+<span class="fc" id="L42">        user.setName(req.getName());</span>
+<span class="fc" id="L43">        user.setEmail(req.getEmail());</span>
+<span class="fc" id="L44">        user.setPassword(passwordEncoder.encode(req.getPassword()));</span>
+<span class="fc" id="L45">        user.setRole(Role.CLIENT);</span>
+
+<span class="fc" id="L47">        userRepository.save(user);</span>
+
+<span class="fc" id="L49">        String token = this.generateToken(user);</span>
+<span class="fc" id="L50">        return token;</span>
+    }
+
+    public String login(LoginBodyDTO request) {
+
+        // Authentification par spring security
+<span class="fc" id="L56">        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));</span>
+
+        // Récupération de l'utilisateur pour l'ajouter dans le JWT
+<span class="fc" id="L59">        User user = userRepository.findByEmail(request.getEmail()).orElseThrow();</span>
+        // Pas besoin de throw une vraie erreur ici, spring vient d'authentifier l'utilisateur
+
+<span class="fc" id="L62">        String token = this.generateToken(user);</span>
+
+<span class="fc" id="L64">        return token;</span>
+    }
+
+    public String generateToken(User user) {
+<span class="fc" id="L68">        Instant now = Instant.now();</span>
+<span class="fc" id="L69">        JwtClaimsSet claims = JwtClaimsSet.builder()</span>
+<span class="fc" id="L70">                .issuer(&quot;self&quot;)</span>
+<span class="fc" id="L71">                .issuedAt(now)</span>
+<span class="fc" id="L72">                .expiresAt(now.plusSeconds(3600))</span>
+<span class="fc" id="L73">                .subject(user.getEmail())</span>
+<span class="fc" id="L74">                .claim(&quot;userId&quot;, user.getId())</span>
+<span class="fc" id="L75">                .claim(&quot;role&quot;, user.getRole().name())</span>
+<span class="fc" id="L76">                .build();</span>
+<span class="fc" id="L77">        JwtEncoderParameters jwtEncoderParameters = JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims);</span>
+<span class="fc" id="L78">        return jwtEncoder.encode(jwtEncoderParameters).getTokenValue();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

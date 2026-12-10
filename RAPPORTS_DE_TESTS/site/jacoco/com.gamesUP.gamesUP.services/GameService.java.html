@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.gamesUP.services</a> &gt; <span class="el_source">GameService.java</span></div><h1>GameService.java</h1><pre class="source lang-java linenums">package com.gamesUP.gamesUP.services;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.gamesUP.gamesUP.dto.AvisCreateBodyDTO;
+import com.gamesUP.gamesUP.dto.GameBodyDTO;
+import com.gamesUP.gamesUP.entities.Avis;
+import com.gamesUP.gamesUP.entities.Game;
+import com.gamesUP.gamesUP.errors.EntityNotFoundException;
+import com.gamesUP.gamesUP.repositories.AvisRepository;
+import com.gamesUP.gamesUP.repositories.CategoryRepository;
+import com.gamesUP.gamesUP.repositories.ContactRepository;
+import com.gamesUP.gamesUP.repositories.GameRepository;
+import com.gamesUP.gamesUP.repositories.GenreRepository;
+import com.gamesUP.gamesUP.repositories.UserRepository;
+
+@Service
+<span class="fc" id="L21">public class GameService implements IGameService {</span>
+
+    @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private ContactRepository contactRepository;
+
+    @Autowired
+    private GenreRepository genreRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private AvisRepository avisRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    public List&lt;Game&gt; getAllGamesPopulated() {
+<span class="fc" id="L42">        return gameRepository.findAllPopulated();</span>
+    }
+
+    public Game getGameByIdPopulated(Long id) {
+<span class="fc" id="L46">        return gameRepository.findByIdPopulated(id).orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id));</span>
+    }
+
+    public List&lt;Game&gt; searchGames(String name, List&lt;Long&gt; genreIds, List&lt;Long&gt; categoryIds) {
+<span class="nc" id="L50">        return gameRepository.search(name, genreIds, categoryIds);</span>
+    }
+
+    public List&lt;Game&gt; searchGamesPopulated(String name, List&lt;Long&gt; genreIds, List&lt;Long&gt; categoryIds) {
+<span class="fc" id="L54">        return gameRepository.searchPopulated(name, genreIds, categoryIds);</span>
+    }
+
+    public Game createGame(GameBodyDTO request) {
+<span class="fc" id="L58">        var author = contactRepository.findById(request.getAuthorId())</span>
+<span class="pc" id="L59">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Contact (Author)&quot;, request.getAuthorId()));</span>
+<span class="fc" id="L60">        var publisher = contactRepository.findById(request.getPublisherId())</span>
+<span class="pc" id="L61">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Contact (Publisher)&quot;, request.getPublisherId()));</span>
+
+<span class="fc" id="L63">        var genre = genreRepository.findById(request.getGenreId());</span>
+<span class="fc" id="L64">        var category = categoryRepository.findById(request.getCategoryId());</span>
+
+<span class="fc" id="L66">        var game = new Game();</span>
+<span class="fc" id="L67">        game.setName(request.getName());</span>
+<span class="fc" id="L68">        game.setAuthor(author);</span>
+<span class="fc" id="L69">        game.setPublisher(publisher);</span>
+<span class="fc" id="L70">        game.setGenre(genre.orElse(null));</span>
+<span class="fc" id="L71">        game.setCategory(category.orElse(null));</span>
+<span class="fc" id="L72">        game.setNumEdition(request.getNumEdition());</span>
+<span class="fc" id="L73">        game.setStock(request.getStock());</span>
+<span class="fc" id="L74">        game.setPrice(request.getPrice());</span>
+<span class="fc" id="L75">        return gameRepository.save(game);</span>
+    }
+
+    public Game updateGame(Long id, GameBodyDTO request) {
+<span class="pc" id="L79">        var game = gameRepository.findById(id).orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, id));</span>
+<span class="fc" id="L80">        var author = contactRepository.findById(request.getAuthorId())</span>
+<span class="pc" id="L81">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Contact (Author)&quot;, request.getAuthorId()));</span>
+<span class="fc" id="L82">        var publisher = contactRepository.findById(request.getPublisherId())</span>
+<span class="pc" id="L83">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Contact (Publisher)&quot;, request.getPublisherId()));</span>
+
+<span class="fc" id="L85">        var genre = genreRepository.findById(request.getGenreId());</span>
+<span class="fc" id="L86">        var category = categoryRepository.findById(request.getCategoryId());</span>
+
+<span class="fc" id="L88">        game.setName(request.getName());</span>
+<span class="fc" id="L89">        game.setAuthor(author);</span>
+<span class="fc" id="L90">        game.setPublisher(publisher);</span>
+<span class="fc" id="L91">        game.setGenre(genre.orElse(null));</span>
+<span class="fc" id="L92">        game.setCategory(category.orElse(null));</span>
+<span class="fc" id="L93">        game.setNumEdition(request.getNumEdition());</span>
+<span class="fc" id="L94">        game.setStock(request.getStock());</span>
+<span class="fc" id="L95">        game.setPrice(request.getPrice());</span>
+<span class="fc" id="L96">        return gameRepository.save(game);</span>
+    }
+
+    public void deleteGame(Long id) {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (!gameRepository.existsById(id)) {</span>
+<span class="nc" id="L101">            throw new EntityNotFoundException(&quot;Game&quot;, id);</span>
+        }
+<span class="fc" id="L103">        this.gameRepository.deleteById(id);</span>
+<span class="fc" id="L104">    }</span>
+
+    public List&lt;Avis&gt; getGameAvis(Long gameId) {
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (!gameRepository.existsById(gameId)) {</span>
+<span class="nc" id="L108">            throw new EntityNotFoundException(&quot;Game&quot;, gameId);</span>
+        }
+<span class="fc" id="L110">        return this.avisRepository.findByGameId(gameId);</span>
+    }
+
+    public Avis createAvis(Long gameId, Long writerId, AvisCreateBodyDTO body) {
+<span class="pc" id="L114">        var game = gameRepository.findById(gameId).orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game&quot;, gameId));</span>
+<span class="pc" id="L115">        var writer = userRepository.findById(writerId).orElseThrow(() -&gt; new EntityNotFoundException(&quot;User&quot;, writerId));</span>
+
+<span class="fc" id="L117">        var avis = new Avis();</span>
+<span class="fc" id="L118">        avis.setGame(game);</span>
+<span class="fc" id="L119">        avis.setWriter(writer);</span>
+<span class="fc" id="L120">        avis.setComment(body.getComment());</span>
+<span class="fc" id="L121">        avis.setNote(body.getNote());</span>
+<span class="fc" id="L122">        avis = this.avisRepository.save(avis);</span>
+
+<span class="fc" id="L124">        return avis;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
