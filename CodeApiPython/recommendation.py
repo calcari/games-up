@@ -57,9 +57,10 @@ def generate_recommendations(user_data: UserData):
 
     np_bareme = np.array(df_purchases["bareme"])
 
+    df_purchases["mean_note"] = 5 # Jeux parfaits = jeux identiques à ceux achetés, et idéalement avec une note de 5/5
     df_purchases_transformed = transformer.transform(df_purchases[all_features])
     X_mean_game = np.average(df_purchases_transformed.toarray(), weights=np_bareme, axis=0)
-    df_purchases["mean_note"] = 5
+    
     # Recherche des jeux similaires
     _, indices = model.kneighbors([X_mean_game], n_neighbors=RECOMMENDATION_COUNT + len(df_purchases))
 
