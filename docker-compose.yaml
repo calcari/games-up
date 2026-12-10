@@ -8,3 +8,7 @@ services:
       - "80:8080"
     environment:
       PYTHON_API_URL: http://python-api:8000/recommendations/
+      SPRING_PROFILES_ACTIVE: prod
+      JWT_SECRET: ${JWT_SECRET}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}

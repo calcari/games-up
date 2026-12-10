@@ -19,8 +19,9 @@ pip install -r requirements.txt
 fastapi dev main.py
 ```
 
-## Start
+## Start (prod)
 ```
+# JWT_SECRET DB_USERNAME and DB_PASSWORD doivent être présents dans l'env
 cd games-up
 docker compose up
 ```
