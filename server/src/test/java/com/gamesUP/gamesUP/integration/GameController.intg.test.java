@@ -64,6 +64,7 @@ class GameControllerIntegrationTest {
         private Contact publisher;
         private Category category;
         private Genre genre;
+        private Genre otherGenre;
         private Game game;
 
         @BeforeEach
@@ -87,6 +88,10 @@ class GameControllerIntegrationTest {
                 genre.setType("Genre");
                 genre = genreRepository.save(genre);
 
+                otherGenre = new Genre();
+                otherGenre.setType("Autre genre");
+                otherGenre = genreRepository.save(otherGenre);
+
                 game = new Game();
                 game.setName("UNO");
                 game.setAuthor(author);
@@ -97,6 +102,16 @@ class GameControllerIntegrationTest {
                 game.setPrice(12.5);
                 game.setStock(3);
                 gameRepository.save(game);
+
+                var theCrew = new Game();
+                theCrew.setName("The crew");
+                theCrew.setAuthor(author);
+                theCrew.setPublisher(publisher);
+                theCrew.setGenre(otherGenre);
+                theCrew.setNumEdition(1);
+                theCrew.setPrice(15.0);
+                theCrew.setStock(5);
+                gameRepository.save(theCrew);
         }
 
         @Test
@@ -124,6 +139,49 @@ class GameControllerIntegrationTest {
                                 .andExpect(jsonPath("$.publisherName").value("Éditeur"))
                                 .andExpect(jsonPath("$.categoryType").value("Catégorie"))
                                 .andExpect(jsonPath("$.genreType").value("Genre"));
+        }
+
+        @Test
+        @WithMockUser(username = "client@test.fr", roles = "CLIENT")
+        void searchGames_ByName() throws Exception {
+                // WHEN
+
+                mockMvc.perform(get("/games/search?name=un"))
+                                // THEN
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(1)))
+                                .andExpect(jsonPath("$[0].name").value("UNO"));
+
+                mockMvc.perform(get("/games/search?name=cREw"))
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(1)))
+                                .andExpect(jsonPath("$[0].name").value("The crew"));
+
+                mockMvc.perform(get("/games/search?name=monopoly"))
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
+        @WithMockUser(username = "client@test.fr", roles = "CLIENT")
+        void searchGames_ByGenresAndCategories() throws Exception {
+                // WHEN
+                mockMvc.perform(get("/games/search?genres=" + genre.getId() + "," + otherGenre.getId()))
+                                // THEN
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(2)));
+
+                mockMvc.perform(get("/games/search?genres=" + otherGenre.getId()))
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(1)))
+                                .andExpect(jsonPath("$[0].name").value("The crew"))
+                                .andExpect(jsonPath("$[0].genreId").value(otherGenre.getId()));
+
+                // The crew n'a pas de catégorie
+                mockMvc.perform(get("/games/search?categories=" + category.getId()))
+                                .andExpect(status().is2xxSuccessful())
+                                .andExpect(jsonPath("$", hasSize(1)))
+                                .andExpect(jsonPath("$[0].name").value("UNO"));
         }
 
         @Test

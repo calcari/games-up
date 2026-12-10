@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.gamesUP.gamesUP.dto.PurchaseCreateBodyDTO;
 import com.gamesUP.gamesUP.entities.Purchase;
@@ -33,6 +34,7 @@ public class PurchaseService implements IPurchaseService {
         return this.purchaseRepository.findAllPopulated();
     }
 
+    @Transactional
     public Purchase createPurchase(Long userId, PurchaseCreateBodyDTO body) {
 
         var user = this.userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User", userId));

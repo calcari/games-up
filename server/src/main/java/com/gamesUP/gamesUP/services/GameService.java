@@ -46,6 +46,14 @@ public class GameService implements IGameService {
         return gameRepository.findByIdPopulated(id).orElseThrow(() -> new EntityNotFoundException("Game", id));
     }
 
+    public List<Game> searchGames(String name, List<Long> genreIds, List<Long> categoryIds) {
+        return gameRepository.search(name, genreIds, categoryIds);
+    }
+
+    public List<Game> searchGamesPopulated(String name, List<Long> genreIds, List<Long> categoryIds) {
+        return gameRepository.searchPopulated(name, genreIds, categoryIds);
+    }
+
     public Game createGame(GameBodyDTO request) {
         var author = contactRepository.findById(request.getAuthorId())
                 .orElseThrow(() -> new EntityNotFoundException("Contact (Author)", request.getAuthorId()));

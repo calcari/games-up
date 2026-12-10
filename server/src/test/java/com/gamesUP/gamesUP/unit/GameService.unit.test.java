@@ -69,4 +69,19 @@ class GameServiceUnitTest {
         assertEquals(game.getName(), result.getName());
     }
 
+    @Test
+    void searchGamesPopulated_Success() {
+
+        // GIVEN
+        var game = new Game();
+        game.setName("The Crew");
+        when(gameRepository.searchPopulated("crEW", List.of(1L, 2L), null)).thenReturn(List.of(game));
+
+        // WHEN
+        var result = gameService.searchGamesPopulated("crEW", List.of(1L, 2L), null);
+
+        // THEN
+        assertEquals(game.getName(), result.get(0).getName());
+    }
+
 }

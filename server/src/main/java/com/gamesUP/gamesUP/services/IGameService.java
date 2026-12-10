@@ -13,6 +13,10 @@ public interface IGameService {
 
     Game getGameByIdPopulated(Long id);
 
+    List<Game> searchGames(String name, List<Long> genreIds, List<Long> categoryIds);
+
+    List<Game> searchGamesPopulated(String name, List<Long> genreIds, List<Long> categoryIds);
+
     Game createGame(GameBodyDTO payload);
 
     Game updateGame(Long id, GameBodyDTO payload);
